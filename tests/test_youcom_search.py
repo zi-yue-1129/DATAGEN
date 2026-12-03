@@ -2,7 +2,7 @@
 
 import importlib.util
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import MagicMock, Mock
 
 import pytest
 
@@ -98,8 +98,32 @@ def internet(monkeypatch):
     return module
 
 
-def test_google_search_falls_back_when_selenium_fails(internet, monkeypatch):
-    monkeypatch.setattr(internet, "SEARCH_PROVIDER", "google")
+def set_modes(internet, monkeypatch, provider="google", fallback=""):
+    monkeypatch.setattr(internet, "SEARCH_PROVIDER", provider)
+    monkeypatch.setattr(internet, "SEARCH_FALLBACK", fallback)
+
+
+def test_default_never_calls_youcom_when_google_fails(internet, monkeypatch):
+    set_modes(internet, monkeypatch)
+    monkeypatch.setattr(
+        internet.webdriver, "Chrome", Mock(side_effect=RuntimeError("no driver"))
+    )
+    out = internet.google_search.invoke({"query": "q"})
+    assert out == "Error: no driver"
+    internet.youcom_search.assert_not_called()
+
+
+def test_default_never_calls_youcom_when_google_is_empty(internet, monkeypatch):
+    set_modes(internet, monkeypatch)
+    chrome = MagicMock()
+    chrome.return_value.__enter__.return_value.page_source = "<html></html>"
+    monkeypatch.setattr(internet.webdriver, "Chrome", chrome)
+    assert internet.google_search.invoke({"query": "q"}) == ""
+    internet.youcom_search.assert_not_called()
+
+
+def test_fallback_is_opt_in_when_google_fails(internet, monkeypatch):
+    set_modes(internet, monkeypatch, fallback="youcom")
     monkeypatch.setattr(
         internet.webdriver, "Chrome", Mock(side_effect=RuntimeError("no driver"))
     )
@@ -107,16 +131,25 @@ def test_google_search_falls_back_when_selenium_fails(internet, monkeypatch):
     internet.youcom_search.assert_called_once_with("q", count=5)
 
 
+def test_fallback_is_opt_in_when_google_is_empty(internet, monkeypatch):
+    set_modes(internet, monkeypatch, fallback="youcom")
+    chrome = MagicMock()
+    chrome.return_value.__enter__.return_value.page_source = "<html></html>"
+    monkeypatch.setattr(internet.webdriver, "Chrome", chrome)
+    assert internet.google_search.invoke({"query": "q"}) == "R\ns\nu\n\n"
+    internet.youcom_search.assert_called_once_with("q", count=5)
+
+
 def test_search_provider_youcom_skips_selenium(internet, monkeypatch):
-    monkeypatch.setattr(internet, "SEARCH_PROVIDER", "youcom")
+    set_modes(internet, monkeypatch, provider="youcom")
     chrome = Mock()
     monkeypatch.setattr(internet.webdriver, "Chrome", chrome)
     assert internet.google_search.invoke({"query": "q"}) == "R\ns\nu\n\n"
     chrome.assert_not_called()
 
 
-def test_fallback_error_is_returned_as_text(internet, monkeypatch):
-    monkeypatch.setattr(internet, "SEARCH_PROVIDER", "youcom")
+def test_youcom_error_is_returned_as_text(internet, monkeypatch):
+    set_modes(internet, monkeypatch, provider="youcom")
     internet.youcom_search.side_effect = ValueError("limit")
     assert internet.google_search.invoke({"query": "q"}) == "Error: limit"
 

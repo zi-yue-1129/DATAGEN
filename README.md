@@ -96,8 +96,6 @@ CONDA_ENV = datagen
 
 # ChromeDriver executable path (required)
 CHROMEDRIVER_PATH = ./chromedriver-linux64/chromedriver
-# Web search provider (optional): "google" (Selenium, falls back to You.com) or "youcom" (no ChromeDriver needed)
-SEARCH_PROVIDER = google
 
 # Firecrawl API key (optional)
 # Note: If this key is missing, query capabilities may be reduced
@@ -127,22 +125,31 @@ LANGCHAIN_PROJECT = "Multi-agent-DataAnalysis"
 LANGCHAIN_API_KEY = XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
 
 # MCP (Model Context Protocol) Settings (optional)
-# You.com API key for web search (optional)
-# Without it, web search uses the free keyless tier (about 100 searches a day)
-# YDC_API_KEY = XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+# Tavily API key for web-search MCP server
+TAVILY_API_KEY = XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
 # GitHub token for github MCP server
 GITHUB_TOKEN = XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
 ```
 
-### Web search without an API key
+### Optional You.com web search
 
-The `google_search` tool scrapes Google with Selenium. If that fails or finds
-nothing (for example when ChromeDriver is missing), it falls back to You.com
-search, which works without an API key on the free tier (about 100 searches a
-day). Set `SEARCH_PROVIDER = youcom` in `.env` to skip Selenium and search
-You.com directly. Set `YDC_API_KEY` for higher limits
-(key at https://you.com/platform). The `web-search` MCP server
-in `config/mcp.yaml` uses the same free tier.
+Nothing changes unless you turn this on. By default `google_search` uses
+Selenium and never contacts You.com. Two opt-in switches in `.env`:
+
+```bash
+# Search You.com instead of Google (no ChromeDriver needed)
+SEARCH_PROVIDER = youcom
+
+# Or keep Google and retry on You.com only when Google fails or returns nothing
+SEARCH_FALLBACK = youcom
+
+# Optional: higher limits. Without it, the free keyless tier applies (about 100 searches a day).
+YDC_API_KEY = your_key_here
+```
+
+Queries sent this way go to You.com (`api.you.com`, or `ydc-index.io` with a key).
+To use You.com through MCP instead, point the `web-search` entry in
+`config/mcp.yaml` at `@youdotcom-oss/mcp` with `YDC_PROFILE: free`.
 
 ### Optional Monid webpage extraction
 

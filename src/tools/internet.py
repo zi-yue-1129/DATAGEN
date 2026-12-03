@@ -15,6 +15,7 @@ from ..config import (
     CRW_API_KEY,
     CRW_API_URL,
     FIRECRAWL_API_KEY,
+    SEARCH_FALLBACK,
     SEARCH_PROVIDER,
 )
 from ..logger import setup_logger
@@ -24,7 +25,7 @@ from .youcom import youcom_search
 logger = setup_logger()
 
 
-def _youcom_fallback(query: str, reason: str) -> str:
+def _youcom(query: str, reason: str) -> str:
     logger.info(f"{reason}. Searching You.com for query: {query}")
     try:
         return youcom_search(query, count=5)
@@ -36,17 +37,17 @@ def _youcom_fallback(query: str, reason: str) -> str:
 @tool
 def google_search(
     query: Annotated[str, "The search query to use"],
-) -> Annotated[str, "The top 5 web search results."]:
+) -> Annotated[str, "The top 5 Google search results."]:
     """
-    Perform a web search based on the given query and return the top 5 results.
+    Perform a Google search based on the given query and return the top 5 results.
 
-    By default this uses Selenium to perform a headless Google search and BeautifulSoup to parse the results.
-    If that fails or finds nothing, it falls back to You.com search, which needs no API key.
-    Set SEARCH_PROVIDER=youcom to skip Selenium and search You.com directly.
+    This function uses Selenium to perform a headless Google search and BeautifulSoup to parse the results.
+    You.com is used only when opted in: SEARCH_PROVIDER=youcom searches You.com instead of Google,
+    and SEARCH_FALLBACK=youcom retries on You.com when the Google search fails or is empty.
 
     """
     if SEARCH_PROVIDER == "youcom":
-        return _youcom_fallback(query, "SEARCH_PROVIDER is youcom")
+        return _youcom(query, "SEARCH_PROVIDER is youcom")
     try:
         logger.info(f"Performing Google search for query: {query}")
         chrome_options = Options()
@@ -75,13 +76,15 @@ def google_search(
             link = link_element["href"] if link_element else "No Link"
             search += f"{title}\n{snippet}\n{link}\n\n"
 
-        if not search:
-            return _youcom_fallback(query, "Google search returned no results")
+        if not search and SEARCH_FALLBACK == "youcom":
+            return _youcom(query, "Google search returned no results")
         logger.info("Google search completed successfully")
         return search
     except Exception as e:
         logger.error(f"Error during Google search: {str(e)}")
-        return _youcom_fallback(query, "Google search failed")
+        if SEARCH_FALLBACK == "youcom":
+            return _youcom(query, "Google search failed")
+        return f"Error: {e}"
 
 
 def _scrape_webpages(
