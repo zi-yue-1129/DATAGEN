@@ -10,11 +10,28 @@ from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.chrome.service import Service
 
-from ..config import CHROMEDRIVER_PATH, CRW_API_KEY, CRW_API_URL, FIRECRAWL_API_KEY
+from ..config import (
+    CHROMEDRIVER_PATH,
+    CRW_API_KEY,
+    CRW_API_URL,
+    FIRECRAWL_API_KEY,
+    SEARCH_FALLBACK,
+    SEARCH_PROVIDER,
+)
 from ..logger import setup_logger
+from .youcom import youcom_search
 
 # Set up logger
 logger = setup_logger()
+
+
+def _youcom(query: str, reason: str) -> str:
+    logger.info(f"{reason}. Searching You.com for query: {query}")
+    try:
+        return youcom_search(query, count=5)
+    except Exception as e:
+        logger.error(f"Error during You.com search: {str(e)}")
+        return f"Error: {e}"
 
 
 @tool
@@ -25,8 +42,12 @@ def google_search(
     Perform a Google search based on the given query and return the top 5 results.
 
     This function uses Selenium to perform a headless Google search and BeautifulSoup to parse the results.
+    You.com is used only when opted in: SEARCH_PROVIDER=youcom searches You.com instead of Google,
+    and SEARCH_FALLBACK=youcom retries on You.com when the Google search fails or is empty.
 
     """
+    if SEARCH_PROVIDER == "youcom":
+        return _youcom(query, "SEARCH_PROVIDER is youcom")
     try:
         logger.info(f"Performing Google search for query: {query}")
         chrome_options = Options()
@@ -55,10 +76,14 @@ def google_search(
             link = link_element["href"] if link_element else "No Link"
             search += f"{title}\n{snippet}\n{link}\n\n"
 
+        if not search and SEARCH_FALLBACK == "youcom":
+            return _youcom(query, "Google search returned no results")
         logger.info("Google search completed successfully")
         return search
     except Exception as e:
         logger.error(f"Error during Google search: {str(e)}")
+        if SEARCH_FALLBACK == "youcom":
+            return _youcom(query, "Google search failed")
         return f"Error: {e}"
 
 

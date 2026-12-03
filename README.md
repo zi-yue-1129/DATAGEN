@@ -131,6 +131,26 @@ TAVILY_API_KEY = XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
 GITHUB_TOKEN = XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
 ```
 
+### Optional You.com web search
+
+Nothing changes unless you turn this on. By default `google_search` uses
+Selenium and never contacts You.com. Two opt-in switches in `.env`:
+
+```bash
+# Search You.com instead of Google (no ChromeDriver needed)
+SEARCH_PROVIDER = youcom
+
+# Or keep Google and retry on You.com only when Google fails or returns nothing
+SEARCH_FALLBACK = youcom
+
+# Optional: higher limits. Without it, the free keyless tier applies (about 100 searches a day).
+YDC_API_KEY = your_key_here
+```
+
+Queries sent this way go to You.com (`api.you.com`, or `ydc-index.io` with a key).
+To use You.com through MCP instead, point the `web-search` entry in
+`config/mcp.yaml` at `@youdotcom-oss/mcp` with `YDC_PROFILE: free`.
+
 ### Optional Monid webpage extraction
 
 Monid provides TinyFish browser extraction with one API key, pay per call.
