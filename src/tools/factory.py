@@ -1,3 +1,4 @@
+import importlib.util
 import os
 from typing import Any
 
@@ -157,3 +158,11 @@ if os.getenv("MONID_API_KEY"):
     from .monid import monid
 
     ToolFactory._registry["monid"] = tool(monid)
+
+if importlib.util.find_spec("web_router"):
+    from langchain_core.tools import tool
+
+    from .webrouter import webrouter_extract, webrouter_search
+
+    ToolFactory._registry["webrouter_search"] = tool(webrouter_search)
+    ToolFactory._registry["webrouter_extract"] = tool(webrouter_extract)

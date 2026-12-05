@@ -147,6 +147,27 @@ Without the key, `monid` is not registered.
 [Monid documentation](https://docs.monid.ai?utm_source=github&utm_medium=oss-pr&utm_campaign=zi-yue-1129-datagen)
 · [Get an API key](https://monid.ai?utm_source=github&utm_medium=oss-pr&utm_campaign=zi-yue-1129-datagen&aid=OSS-PR)
 
+### Optional WebRouter search and extraction (no API key)
+
+WebRouter adds web search and webpage extraction that work with no API key and
+no ChromeDriver. It needs Python 3.11 or newer. Install it with
+`pip install "webrouter>=0.17"`, then add `webrouter_search` and/or
+`webrouter_extract` to the `tools` list in your agent configuration (for example,
+`config_local/agents/search_agent/config.yaml`).
+
+- `webrouter_search` takes a `query` (and optional `max_results`, default 5) and
+  returns title, snippet and URL for each result, in the same shape as `google_search`.
+- `webrouter_extract` takes `urls` and returns each page's text in order. A URL that
+  fails is returned as `Error: <url>: <reason>` and the other pages are kept.
+
+The tools use only WebRouter's keyless backends: provider keys in your environment
+or `.env` are not read, so they add no cost. Keyless results can differ from Google's,
+and some news results come without a publish date. Without the package installed,
+neither tool is registered and existing tools are unchanged.
+
+[WebRouter](https://github.com/Nimbleway/webrouter)
+· [WebRouter documentation](https://docs.webrouter.net/)
+
 ## Usage
 
 ### Using Python Script
