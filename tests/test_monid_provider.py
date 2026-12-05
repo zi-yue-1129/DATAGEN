@@ -151,6 +151,7 @@ def test_factory_registration_preserves_existing_tools(monkeypatch, enabled):
         "_tools_test.tools.basetool": "execute_code execute_command list_directory",
         "_tools_test.tools.FileEdit": "collect_data create_document edit_document read_document",
         "_tools_test.tools.internet": "google_search scrape_webpages",
+        "_tools_test.tools.webrouter": "webrouter_extract webrouter_search",
     }
     for name, attributes in dependencies.items():
         module = ModuleType(name)
