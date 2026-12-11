@@ -20,6 +20,10 @@ WORKING_DIRECTORY = os.getenv("WORKING_DIRECTORY", "./data")
 CONDA_ENV = os.getenv("CONDA_ENV", "base")
 # Get ChromeDriver
 CHROMEDRIVER_PATH = os.getenv("CHROMEDRIVER_PATH", "./chromedriver/chromedriver")
+# Web search provider for google_search: "google" (default, Selenium) or "youcom" (opt-in)
+SEARCH_PROVIDER = os.getenv("SEARCH_PROVIDER", "google").strip().lower()
+# Opt-in: set to "youcom" to retry on You.com when the Google search fails or is empty
+SEARCH_FALLBACK = os.getenv("SEARCH_FALLBACK", "").strip().lower()
 # Get Config Directory
 CONFIG_DIRECTORY = os.getenv("CONFIG_DIRECTORY", "config")
 
