@@ -24,6 +24,10 @@ from ..logger import setup_logger
 
 logger = setup_logger()
 
+# Key used to carry the argument names the caller actually sent from input
+# parsing to the tool call. It is removed before arguments reach the server.
+_PROVIDED_ARGS_KEY = "__mcp_provided_args__"
+
 
 def _create_args_schema(
     tool_name: str, input_schema: dict[str, Any]
@@ -75,6 +79,22 @@ def _create_args_schema(
     return create_model(model_name, **field_definitions)
 
 
+def _schema_allows_null(prop_schema: Any) -> bool:
+    """Return True if a JSON schema property accepts null."""
+    if not isinstance(prop_schema, dict):
+        return False
+    prop_type = prop_schema.get("type")
+    if prop_type == "null" or (isinstance(prop_type, list) and "null" in prop_type):
+        return True
+    if prop_schema.get("nullable") is True:
+        return True
+    for key in ("anyOf", "oneOf"):
+        options = prop_schema.get(key)
+        if isinstance(options, list) and any(_schema_allows_null(o) for o in options):
+            return True
+    return False
+
+
 class MCPToolAdapter(BaseTool):
     """Adapter that wraps an MCP tool as a LangChain tool.
 
@@ -94,6 +114,49 @@ class MCPToolAdapter(BaseTool):
     mcp_server: str = Field(..., description="MCP server name")
     mcp_tool_name: str = Field(..., description="Original MCP tool name")
     args_schema: type[BaseModel] = Field(..., description="Arguments schema")
+    mcp_input_schema: dict[str, Any] = Field(
+        default_factory=dict, description="Original JSON schema of the MCP tool"
+    )
+
+    def _parse_input(
+        self, tool_input: str | dict[str, Any], tool_call_id: str | None
+    ) -> str | dict[str, Any]:
+        # Remember which arguments the caller actually sent. After validation,
+        # an omitted optional argument and an explicit null both show up as
+        # None, so this is the only place the two can be told apart.
+        parsed = super()._parse_input(tool_input, tool_call_id)
+        if not isinstance(parsed, dict):
+            return parsed
+        if isinstance(tool_input, dict):
+            provided = frozenset(tool_input)
+        elif isinstance(self.args_schema, type):
+            provided = frozenset(list(self.args_schema.model_fields)[:1])
+        else:
+            return parsed
+        return {**parsed, _PROVIDED_ARGS_KEY: provided}
+
+    def _drop_unset_optional_args(self, kwargs: dict[str, Any]) -> dict[str, Any]:
+        """Drop optional arguments the caller left out.
+
+        LangChain fills omitted optional arguments with their default of None,
+        and servers that validate types reject that null. An explicit null is
+        kept when the tool schema allows null for that argument.
+        """
+        provided = kwargs.get(_PROVIDED_ARGS_KEY)
+        kwargs = {k: v for k, v in kwargs.items() if k != _PROVIDED_ARGS_KEY}
+        if provided is None:
+            return kwargs
+        required = set(self.mcp_input_schema.get("required", []))
+        properties = self.mcp_input_schema.get("properties", {})
+        arguments: dict[str, Any] = {}
+        for key, value in kwargs.items():
+            if value is None and key not in required:
+                if key not in provided:
+                    continue
+                if not _schema_allows_null(properties.get(key)):
+                    continue
+            arguments[key] = value
+        return arguments
 
     def _run(self, **kwargs: Any) -> str:
         """Synchronous execution - wraps async call.
@@ -111,9 +174,11 @@ class MCPToolAdapter(BaseTool):
 
             if manager._main_loop and manager._main_loop.is_running():
                 # Use the dedicated background loop
+                call_kwargs = self._drop_unset_optional_args(kwargs)
+
                 def _run_async():
                     return asyncio.run_coroutine_threadsafe(
-                        self._arun(**kwargs), manager._main_loop
+                        self._arun(**call_kwargs), manager._main_loop
                     ).result(timeout=120)
 
                 import concurrent.futures
@@ -132,11 +197,14 @@ class MCPToolAdapter(BaseTool):
                 import concurrent.futures
 
                 with concurrent.futures.ThreadPoolExecutor() as executor:
-                    future = executor.submit(asyncio.run, self._arun(**kwargs))
+                    future = executor.submit(
+                        asyncio.run,
+                        self._arun(**self._drop_unset_optional_args(kwargs)),
+                    )
                     return future.result(timeout=120)
             else:
                 # No running event loop in this thread, safe to use asyncio.run
-                return asyncio.run(self._arun(**kwargs))
+                return asyncio.run(self._arun(**self._drop_unset_optional_args(kwargs)))
         except Exception as e:
             error_msg = f"Error executing MCP tool {self.name}: {e}"
             logger.error(error_msg)
@@ -154,7 +222,8 @@ class MCPToolAdapter(BaseTool):
         from ..core.mcp_manager import get_mcp_manager
 
         manager = get_mcp_manager()
-        result = await manager.call_tool(self.mcp_server, self.mcp_tool_name, kwargs)
+        arguments = self._drop_unset_optional_args(kwargs)
+        result = await manager.call_tool(self.mcp_server, self.mcp_tool_name, arguments)
         return result
 
 
@@ -186,6 +255,7 @@ def create_mcp_tool_adapter(
         mcp_server=server_name,
         mcp_tool_name=tool_name,
         args_schema=args_schema,
+        mcp_input_schema=input_schema,
     )
 
 
