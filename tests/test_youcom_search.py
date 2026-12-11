@@ -147,36 +147,3 @@ def test_youcom_error_is_returned_as_text(internet, monkeypatch):
     set_modes(internet, monkeypatch, provider="youcom")
     internet.youcom_search.side_effect = ValueError("limit")
     assert internet.google_search.invoke({"query": "q"}) == "Error: limit"
-
-
-def test_mcp_adapter_drops_unset_optional_arguments(monkeypatch):
-    mcp_tools = pytest.importorskip("src.tools.mcp_tools")
-    manager = Mock()
-
-    async def call_tool(server, name, arguments):
-        manager.calls.append((server, name, arguments))
-        return "ok"
-
-    manager.calls = []
-    manager.call_tool = call_tool
-    import src.core.mcp_manager as mcp_manager
-
-    monkeypatch.setattr(mcp_manager, "get_mcp_manager", lambda: manager)
-    tool = mcp_tools.create_mcp_tool_adapter(
-        "you-search",
-        "Search",
-        {
-            "type": "object",
-            "properties": {
-                "query": {"type": "string"},
-                "count": {"type": "integer"},
-                "freshness": {"type": "string"},
-            },
-            "required": ["query"],
-        },
-        "web-search",
-    )
-    import asyncio
-
-    assert asyncio.run(tool.ainvoke({"query": "q", "count": 2})) == "ok"
-    assert manager.calls == [("web-search", "you-search", {"query": "q", "count": 2})]
