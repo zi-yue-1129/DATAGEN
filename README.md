@@ -143,13 +143,18 @@ SEARCH_PROVIDER = youcom
 # Or keep Google and retry on You.com only when Google fails or returns nothing
 SEARCH_FALLBACK = youcom
 
-# Optional: higher limits. Without it, the free keyless tier applies (about 100 searches a day).
+# Required when either switch above is set
 YDC_API_KEY = your_key_here
 ```
 
-Queries sent this way go to You.com (`api.you.com`, or `ydc-index.io` with a key).
-To use You.com through MCP instead, point the `web-search` entry in
-`config/mcp.yaml` at `@youdotcom-oss/mcp` with `YDC_PROFILE: free`.
+With one of those switches set, queries go to You.com's Search API
+(`POST https://ydc-index.io/v1/search`) using `YDC_API_KEY`. If the key is
+missing, the search returns an error and nothing is sent.
+
+Without an API key, use You.com's free MCP profile instead
+(https://api.you.com/mcp/free). DATAGEN's MCP client starts servers over stdio,
+so point the `web-search` entry in `config/mcp.yaml` at the stdio package
+`@youdotcom-oss/mcp` with `YDC_PROFILE: free`.
 
 ### Optional Monid webpage extraction
 

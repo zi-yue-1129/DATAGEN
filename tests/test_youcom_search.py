@@ -43,26 +43,28 @@ PAYLOAD = {
 }
 
 
-def test_keyless_request_and_format(youcom):
-    youcom.requests.get.return_value = response(PAYLOAD)
+def test_keyed_request_and_format(youcom, monkeypatch):
+    monkeypatch.setenv("YDC_API_KEY", "test-key")
+    youcom.requests.post.return_value = response(PAYLOAD)
     out = youcom.youcom_search("datagen", count=5)
     assert out == (
         "A\none two\nhttps://example.com/a\n\n"
         "B\ndesc b\nhttps://example.com/b\n\n"
         "N\nnews\nhttps://example.com/n\n\n"
     )
-    args, kwargs = youcom.requests.get.call_args
-    assert args == ("https://api.you.com/v1/agents/search",)
-    assert kwargs["params"] == {"query": "datagen", "count": 5}
+    args, kwargs = youcom.requests.post.call_args
+    assert args == ("https://ydc-index.io/v1/search",)
+    assert kwargs["json"] == {"query": "datagen", "count": 5}
+    assert kwargs["headers"]["X-API-Key"] == "test-key"
     assert kwargs["headers"]["User-Agent"] == UA
-    assert "X-API-Key" not in kwargs["headers"]
+    youcom.requests.get.assert_not_called()
+
+
+def test_missing_key_sends_nothing_and_points_at_free_mcp(youcom):
+    with pytest.raises(ValueError, match="https://api.you.com/mcp/free"):
+        youcom.youcom_search("q")
+    youcom.requests.get.assert_not_called()
     youcom.requests.post.assert_not_called()
-
-
-def test_keyless_count_capped_at_50(youcom):
-    youcom.requests.get.return_value = response({"results": {"web": []}})
-    assert youcom.youcom_search("q", count=500) == ""
-    assert youcom.requests.get.call_args.kwargs["params"]["count"] == 50
 
 
 def test_keyed_request(youcom, monkeypatch):
@@ -81,13 +83,6 @@ def test_rejected_key(youcom, monkeypatch):
     monkeypatch.setenv("YDC_API_KEY", "bad")
     youcom.requests.post.return_value = response({}, status=401)
     with pytest.raises(ValueError, match="rejected YDC_API_KEY"):
-        youcom.youcom_search("q")
-
-
-@pytest.mark.parametrize("status", [402, 429])
-def test_keyless_limit_points_at_key(youcom, status):
-    youcom.requests.get.return_value = response({}, status=status)
-    with pytest.raises(ValueError, match="Set YDC_API_KEY"):
         youcom.youcom_search("q")
 
 

@@ -1,46 +1,40 @@
-"""Web search through You.com. Works without an API key.
+"""Web search through You.com's keyed Search API.
 
-With no key, requests go to the free keyless endpoint (about 100 searches a
-day). Set YDC_API_KEY to use the keyed endpoint and its higher limits.
+Requires YDC_API_KEY. Requests go to POST https://ydc-index.io/v1/search with
+the key in the X-API-Key header. Without a key, You.com's free MCP profile at
+https://api.you.com/mcp/free is the keyless option.
 """
 
 import os
 
 import requests
 
-KEYLESS_URL = "https://api.you.com/v1/agents/search"
-KEYED_URL = "https://ydc-index.io/v1/search"
+SEARCH_URL = "https://ydc-index.io/v1/search"
+FREE_MCP_URL = "https://api.you.com/mcp/free"
 USER_AGENT = "youdotcom-integration/zi-yue-1129-DATAGEN"
-KEYLESS_MAX_COUNT = 50
-KEYED_MAX_COUNT = 100
+MAX_COUNT = 100
 
 
 def _request(query: str, count: int) -> dict:
     api_key = os.environ.get("YDC_API_KEY", "").strip()
-    headers = {"Accept": "application/json", "User-Agent": USER_AGENT}
-    if api_key:
-        count = max(1, min(count, KEYED_MAX_COUNT))
-        response = requests.post(
-            KEYED_URL,
-            headers={**headers, "X-API-Key": api_key},
-            json={"query": query, "count": count},
-            timeout=20,
+    if not api_key:
+        raise ValueError(
+            "YDC_API_KEY is not set. You.com search needs an API key. "
+            f"Without one, use You.com's free MCP profile at {FREE_MCP_URL}."
         )
-    else:
-        count = max(1, min(count, KEYLESS_MAX_COUNT))
-        response = requests.get(
-            KEYLESS_URL,
-            headers=headers,
-            params={"query": query, "count": count},
-            timeout=20,
-        )
+    count = max(1, min(count, MAX_COUNT))
+    response = requests.post(
+        SEARCH_URL,
+        headers={
+            "Accept": "application/json",
+            "User-Agent": USER_AGENT,
+            "X-API-Key": api_key,
+        },
+        json={"query": query, "count": count},
+        timeout=20,
+    )
     if response.status_code in (401, 403):
         raise ValueError(f"You.com rejected YDC_API_KEY (HTTP {response.status_code})")
-    if response.status_code in (402, 429) and not api_key:
-        raise ValueError(
-            f"You.com keyless limit reached (HTTP {response.status_code}). "
-            "Set YDC_API_KEY for higher limits."
-        )
     response.raise_for_status()
     return response.json()
 
