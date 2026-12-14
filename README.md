@@ -131,6 +131,31 @@ TAVILY_API_KEY = XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
 GITHUB_TOKEN = XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
 ```
 
+### Optional You.com web search
+
+Nothing changes unless you turn this on. By default `google_search` uses
+Selenium and never contacts You.com. Two opt-in switches in `.env`:
+
+```bash
+# Search You.com instead of Google (no ChromeDriver needed)
+SEARCH_PROVIDER = youcom
+
+# Or keep Google and retry on You.com only when Google fails or returns nothing
+SEARCH_FALLBACK = youcom
+
+# Required when either switch above is set
+YDC_API_KEY = your_key_here
+```
+
+With one of those switches set, queries go to You.com's Search API
+(`POST https://ydc-index.io/v1/search`) using `YDC_API_KEY`. If the key is
+missing, the search returns an error and nothing is sent.
+
+Without an API key, use You.com's free MCP profile instead
+(https://api.you.com/mcp/free). DATAGEN's MCP client starts servers over stdio,
+so point the `web-search` entry in `config/mcp.yaml` at the stdio package
+`@youdotcom-oss/mcp` with `YDC_PROFILE: free`.
+
 ### Optional Monid webpage extraction
 
 Monid provides TinyFish browser extraction with one API key, pay per call.
