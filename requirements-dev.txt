@@ -2,6 +2,6 @@
 # Install with: pip install -r requirements.txt -r requirements-dev.txt
 ruff==0.16.9
 mypy==2.4.0
-pytest==9.1.1
+pytest==9.2.0
 pytest-timeout==2.4.0
 pip-audit==2.10.1
