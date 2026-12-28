@@ -118,6 +118,9 @@ ATLASCLOUD_API_KEY = XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
 # OrcaRouter API key (optional; for the orcarouter provider)
 ORCAROUTER_API_KEY = XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
 
+# Xindu API key (optional)
+# XINDU_API_KEY=
+
 # LangChain API key (optional)
 # Used for monitoring the processing
 LANGCHAIN_TRACING_V2 = true
@@ -212,7 +215,7 @@ agents:
       model: claude-sonnet-5
 ```
 
-- **provider**: Specifies the language model provider to use (e.g., openai, google, anthropic, ollama, groq, atlascloud, orcarouter)
+- **provider**: Specifies the language model provider to use (e.g., openai, google, anthropic, ollama, groq, atlascloud, orcarouter, xindu)
 - **model_config**: Contains model-specific configuration parameters
   - `model`: The specific model name to use
   - `temperature`: Controls the randomness of model output (range: 0.0-2.0). Omit it for
@@ -228,6 +231,17 @@ The `atlascloud` provider reads `ATLASCLOUD_API_KEY` and uses Atlas Cloud's Open
       model: openai/gpt-5.4
       temperature: 1.0
 ```
+
+To use `xindu` for one agent, [get an API key](https://xindu.xyz), set `XINDU_API_KEY` and update that agent in `config/agent_models.yaml`. This sends the agent’s inputs, which may include tool results, to a third-party gateway. Review [Xindu’s data archive disclosure](https://xindu.xyz/legal/data-archive) before using sensitive data.
+
+```yaml
+  report_agent:
+    provider: xindu
+    model_config:
+      model: gpt-6.3-astra
+```
+
+`gpt-6.3-astra` uses Responses by default. Other models, such as `claude-opus-5-6` and `gemini-4-argon`, use Chat Completions. Availability depends on your key.
 
 ## Advanced Configuration System
 

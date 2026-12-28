@@ -33,12 +33,13 @@ def update_artifact_dict(
     """
     Update an artifact dictionary with new output.
     If output is a string (legacy), wrap it.
-    If output is a dict, update.
+    A parsed report wraps the file map in "artifacts" alongside its summary.
     """
     updated = current_artifacts.copy() if current_artifacts else {}
 
     if isinstance(new_output, dict):
-        updated.update(new_output)
+        files = new_output.get("artifacts")
+        updated.update(files if isinstance(files, dict) else new_output)
     elif isinstance(new_output, str) and new_output:
         # Legacy/Fallback: Generate a timestamped key for raw string output
         # This ensures we don't lose data even if agents aren't fully migrated
@@ -103,10 +104,10 @@ def get_structured_output(result: Any, agent: BaseAgent) -> Any:
     if hasattr(result, "dict") or hasattr(result, "model_dump"):
         return result
 
-    # 3. Last message content might be a JSON string
+    # LangChain messages can contain text blocks alongside reasoning and tools.
     content = ""
     if isinstance(result, dict) and "messages" in result and result["messages"]:
-        content = result["messages"][-1].content
+        content = result["messages"][-1].text
     elif hasattr(result, "content"):
         content = result.content
     elif isinstance(result, str):
@@ -139,7 +140,7 @@ def agent_node(state: State, agent: BaseAgent, name: str) -> dict[str, Any]:
             # Fallback to last message or raw result
             if isinstance(result, dict) and "messages" in result:
                 ai_message = result["messages"][-1]
-                output = ai_message.content
+                output = ai_message.text
             else:
                 output = str(result)
                 ai_message = AIMessage(content=output, name=name)
