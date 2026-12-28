@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-import os
 from typing import Any
 
 from langchain_openai import ChatOpenAI
-from pydantic import SecretStr
 
 from .base import BaseProvider
+from .gateway import gateway_options
 
 # OrcaRouter is an OpenAI-compatible AI gateway. Model IDs follow the
 # "orcarouter/<model>" namespace (e.g. orcarouter/fusion-mini).
@@ -28,16 +27,13 @@ class OrcaRouterChatOpenAI(ChatOpenAI):
                 unset. Passing ``api_key=None`` through would make the OpenAI
                 SDK fall back to ``OPENAI_API_KEY`` and send it to OrcaRouter.
         """
-        api_key = kwargs.pop("api_key", None) or os.getenv("ORCAROUTER_API_KEY")
-        if not api_key:
-            raise ValueError(
-                "ORCAROUTER_API_KEY is required for the OrcaRouter provider"
+        super().__init__(
+            **gateway_options(
+                kwargs,
+                key_env="ORCAROUTER_API_KEY",
+                default_url=ORCAROUTER_BASE_URL,
             )
-
-        kwargs.setdefault("base_url", ORCAROUTER_BASE_URL)
-        if isinstance(api_key, str):
-            api_key = SecretStr(api_key)
-        super().__init__(api_key=api_key, **kwargs)
+        )
 
 
 class OrcaRouterProvider(BaseProvider):
