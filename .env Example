@@ -34,6 +34,9 @@ ATLASCLOUD_API_KEY = XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
 # OrcaRouter API key (optional; for the orcarouter provider)
 ORCAROUTER_API_KEY = XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
 
+# Xindu API key (optional)
+# XINDU_API_KEY=
+
 # LangChain API key (optional)
 # Used for monitoring the processing
 LANGCHAIN_TRACING_V2 = true

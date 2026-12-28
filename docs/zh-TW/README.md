@@ -114,6 +114,9 @@ GOOGLE_API_KEY = XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
 # Atlas Cloud API 金鑰（可選）
 ATLASCLOUD_API_KEY = XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
 
+# Xindu API 金鑰（選用）
+# XINDU_API_KEY=
+
 # LangChain API 金鑰（可選）
 # 用於監控處理過程
 LANGCHAIN_TRACING_V2 = true
@@ -192,7 +195,7 @@ agents:
       model: claude-sonnet-5
 ```
 
-- **provider**：指定要使用的語言模型提供者（例如 openai、google、anthropic、ollama、groq、atlascloud、orcarouter）
+- **provider**：指定要使用的語言模型提供者（例如 openai、google、anthropic、ollama、groq、atlascloud、orcarouter、xindu）
 - **model_config**：包含模型特定的配置參數
   - `model`：要使用的特定模型名稱
   - `temperature`：控制模型輸出的隨機性（範圍：0.0-2.0）。不接受此參數的模型請省略：
@@ -207,6 +210,17 @@ agents:
       model: openai/gpt-5.4
       temperature: 1.0
 ```
+
+若要讓單一代理使用 `xindu`，請先[取得 API 金鑰](https://xindu.xyz)，設定 `XINDU_API_KEY`，再修改 `config/agent_models.yaml` 中該代理的設定。使用此外部閘道時，代理的輸入及工具結果可能會傳送至星渡。處理敏感資料前，請先閱讀[完整會話資料保存說明](https://xindu.xyz/legal/data-archive)。
+
+```yaml
+  report_agent:
+    provider: xindu
+    model_config:
+      model: gpt-6.3-astra
+```
+
+`gpt-6.3-astra` 預設使用 Responses。`claude-opus-5-6`、`gemini-4-argon` 等其他模型使用 Chat Completions。可用模型取決於金鑰權限。
 
 ## 進階配置系統
 
