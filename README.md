@@ -117,6 +117,8 @@ GOOGLE_API_KEY = XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
 ATLASCLOUD_API_KEY = XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
 # OrcaRouter API key (optional; for the orcarouter provider)
 ORCAROUTER_API_KEY = XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+# AI API (aiapi.network) API key (optional; for the aiapi-network provider)
+AIAPI_NETWORK_API_KEY = XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
 
 # LangChain API key (optional)
 # Used for monitoring the processing
@@ -212,7 +214,7 @@ agents:
       model: claude-sonnet-5
 ```
 
-- **provider**: Specifies the language model provider to use (e.g., openai, google, anthropic, ollama, groq, atlascloud, orcarouter)
+- **provider**: Specifies the language model provider to use (e.g., openai, google, anthropic, ollama, groq, atlascloud, orcarouter, aiapi-network)
 - **model_config**: Contains model-specific configuration parameters
   - `model`: The specific model name to use
   - `temperature`: Controls the randomness of model output (range: 0.0-2.0). Omit it for
@@ -226,6 +228,16 @@ The `atlascloud` provider reads `ATLASCLOUD_API_KEY` and uses Atlas Cloud's Open
     provider: atlascloud
     model_config:
       model: openai/gpt-5.4
+      temperature: 1.0
+```
+
+The `aiapi-network` provider is a third-party gateway and is used only by agents you set to it. It reads `AIAPI_NETWORK_API_KEY` ([create a key](https://aiapi.network/keys)) and sends prompts and tool results to `https://api.aiapi.network/v1/chat/completions`. AI API (aiapi.network) sends requests to independent AI providers. They run the models or pass requests on to other companies, and each has its own retention policy; some keep data for a time. See [what is kept](https://docs.aiapi.network/data). Model IDs are in the [model list](https://aiapi.network/models), for example:
+
+```yaml
+  report_agent:
+    provider: aiapi-network
+    model_config:
+      model: glm-5.3-flash
       temperature: 1.0
 ```
 
