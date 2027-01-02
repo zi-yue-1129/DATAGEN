@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from .aiapi_network import AIAPINetworkProvider
 from .anthropic import AnthropicProvider
 from .atlascloud import AtlasCloudProvider
 from .azure import AzureChatOpenAIProvider
@@ -48,6 +49,8 @@ class ProviderFactory:
             return AtlasCloudProvider()
         elif provider_name == "orcarouter":
             return OrcaRouterProvider()
+        elif provider_name == "aiapi-network":
+            return AIAPINetworkProvider()
         else:
             raise NotImplementedError(
                 f"Provider creation for '{provider_name}' is not implemented."

@@ -113,6 +113,8 @@ ANTHROPIC_API_KEY = XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
 GOOGLE_API_KEY = XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
 # Atlas Cloud API 金鑰（可選）
 ATLASCLOUD_API_KEY = XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+# AI API (aiapi.network) API 金鑰（可選）
+AIAPI_NETWORK_API_KEY = XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
 
 # LangChain API 金鑰（可選）
 # 用於監控處理過程
@@ -192,7 +194,7 @@ agents:
       model: claude-sonnet-5
 ```
 
-- **provider**：指定要使用的語言模型提供者（例如 openai、google、anthropic、ollama、groq、atlascloud、orcarouter）
+- **provider**：指定要使用的語言模型提供者（例如 openai、google、anthropic、ollama、groq、atlascloud、orcarouter、aiapi-network）
 - **model_config**：包含模型特定的配置參數
   - `model`：要使用的特定模型名稱
   - `temperature`：控制模型輸出的隨機性（範圍：0.0-2.0）。不接受此參數的模型請省略：
@@ -205,6 +207,16 @@ agents:
     provider: atlascloud
     model_config:
       model: openai/gpt-5.4
+      temperature: 1.0
+```
+
+`aiapi-network` 提供者是第三方閘道，只有設定為使用它的代理才會用到。它會讀取 `AIAPI_NETWORK_API_KEY`（[建立金鑰](https://aiapi.network/keys)），並將提示與工具結果傳送到 `https://api.aiapi.network/v1/chat/completions`。AI API (aiapi.network) 會將請求傳送給獨立的 AI 供應商，由它們執行模型，或再轉交給其他公司；各公司有自己的保留政策，部分公司會保留資料一段時間。請參閱[資料保留說明](https://docs.aiapi.network/data)。模型 ID 請見[模型列表](https://aiapi.network/models)，例如：
+
+```yaml
+  report_agent:
+    provider: aiapi-network
+    model_config:
+      model: glm-5.3-flash
       temperature: 1.0
 ```
 
